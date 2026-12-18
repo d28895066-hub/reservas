@@ -3,10 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { publicClient } from "@/lib/supabase/public";
 import { getSlots } from "@/lib/availability";
+import { isDate } from "@/lib/dates";
 import BookingForm from "./BookingForm";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
 const card = "block rounded-xl border border-zinc-200 px-4 py-4 hover:border-emerald-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600";
@@ -42,7 +42,7 @@ async function Content({
   const iso = (d: Date) => d.toISOString().slice(0, 10);
 
   const rawDate = one(sp.date);
-  const date = rawDate && DATE.test(rawDate) ? rawDate : today;
+  const date = isDate(rawDate) ? rawDate : today;
   const rawSlot = one(sp.slot);
   const slotDate = rawSlot && !isNaN(Date.parse(rawSlot)) ? new Date(rawSlot) : null;
 
@@ -133,6 +133,11 @@ async function Content({
   const crumb = "text-emerald-700 underline underline-offset-2";
   return (
     <main className="mx-auto max-w-lg bg-white px-4 py-8">
+      {slug === "barberia-demo" && (
+        <p role="note" className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          Esto es una demo: no escribas datos reales. Se reinicia cada día.
+        </p>
+      )}
       <h1 className="font-display text-2xl font-bold">{biz.name}</h1>
       <nav aria-label="Pasos" className="mt-2 text-sm text-zinc-600">
         {service ? (

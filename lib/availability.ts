@@ -1,10 +1,12 @@
 import { publicClient } from "@/lib/supabase/public";
 import { computeSlots, localToInstant } from "@/lib/slots";
+import { isDate } from "@/lib/dates";
 
 const hm = (t: string) => t.slice(0, 5);
 
 /** Huecos libres de un empleado para un servicio en un día (YYYY-MM-DD, zona del negocio). */
 export async function getSlots(slug: string, serviceId: string, staffId: string, date: string): Promise<Date[]> {
+  if (!isDate(date)) return [];
   const db = publicClient();
   const { data: biz } = await db.from("businesses").select("id, timezone").eq("slug", slug).maybeSingle();
   if (!biz) return [];

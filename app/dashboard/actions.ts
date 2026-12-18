@@ -82,10 +82,15 @@ export async function deleteService(formData: FormData) {
   const id = str(formData, "id");
   if (!UUID.test(id)) return;
   const { supabase, business } = await myBusiness();
-  const { count } = await supabase.from("appointments").select("id", { count: "exact", head: true }).eq("service_id", id).eq("business_id", business.id);
-  // borrar un servicio con citas arrastraría (cascade) esas citas: se desactiva en su lugar
-  if (count) await supabase.from("services").update({ active: false }).eq("id", id).eq("business_id", business.id);
-  else await supabase.from("services").delete().eq("id", id).eq("business_id", business.id);
+  const { count, error } = await supabase.from("appointments").select("id", { count: "exact", head: true }).eq("service_id", id).eq("business_id", business.id);
+  if (error || count === null) return;
+  // un servicio con citas no se puede borrar (FK restrict): se desactiva en su lugar
+  if (count > 0) await supabase.from("services").update({ active: false }).eq("id", id).eq("business_id", business.id);
+  else {
+    const { error: delError } = await supabase.from("services").delete().eq("id", id).eq("business_id", business.id);
+    // carrera: alguien reservó entre el conteo y el borrado
+    if (delError) await supabase.from("services").update({ active: false }).eq("id", id).eq("business_id", business.id);
+  }
   refresh();
 }
 
