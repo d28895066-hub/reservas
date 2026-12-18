@@ -31,8 +31,8 @@ export async function signup(_prev: AuthState, formData: FormData): Promise<Auth
   if (!/^[a-z0-9-]{3,40}$/.test(slug))
     return { error: "El enlace solo puede tener minúsculas, números y guiones (3 a 40)" };
 
-  const { data: taken } = await publicClient().from("businesses").select("id").eq("slug", slug).maybeSingle();
-  if (taken) return { error: "Ese enlace ya está en uso" };
+  const slugTaken = async () => !!(await publicClient().from("businesses").select("id").eq("slug", slug).maybeSingle()).data;
+  if (await slugTaken()) return { error: "Ese enlace ya está en uso" };
 
   const origin = (await headers()).get("origin") ?? "";
   const supabase = await createClient();
@@ -42,6 +42,8 @@ export async function signup(_prev: AuthState, formData: FormData): Promise<Auth
     options: { data: { business_name, slug }, emailRedirectTo: `${origin}/dashboard` },
   });
   if (error) {
+    // otra persona tomó el enlace entre la comprobación y el alta (el trigger falla con "Database error")
+    if (error.code !== "user_already_exists" && (await slugTaken())) return { error: "Ese enlace ya está en uso" };
     return {
       error:
         error.code === "user_already_exists"

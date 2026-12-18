@@ -100,6 +100,20 @@ begin
   v_token := book_appointment('prueba-reglas', v_svc30, v_staff, v_11, 'Luis', '5550000000', 'luis@example.com');
   assert v_token is not null, 'el hueco cancelado debe poder reservarse';
 
+  -- (g) un tramo que termina a las 24:00 admite el último hueco, pero no cruzar medianoche
+  insert into staff (business_id, name) values (v_biz, 'Nocturno') returning id into v_staff;
+  insert into working_hours (staff_id, weekday, start_time, end_time)
+  select v_staff, d, '23:00', '24:00' from generate_series(0, 6) d;
+  v_token := book_appointment('prueba-reglas', v_svc30, v_staff, (v_tomorrow + time '23:30') at time zone v_tz, 'Noe', '5552222222', 'n@example.com');
+  assert v_token is not null, '24:00: la reserva 23:30-24:00 debe aceptarse';
+  begin
+    perform book_appointment('prueba-reglas', v_svc30, v_staff, (v_tomorrow + time '23:45') at time zone v_tz, 'Otro', '5551111111', 'o@example.com');
+    raise exception 'FALLO: se permitió cruzar medianoche';
+  exception when others then
+    get stacked diagnostics v_err = message_text;
+    assert v_err = 'outside_hours', 'medianoche: esperaba outside_hours, obtuve ' || v_err;
+  end;
+
   raise notice 'TODAS LAS PRUEBAS PASARON';
 end $$;
 

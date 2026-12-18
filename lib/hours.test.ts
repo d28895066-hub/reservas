@@ -19,6 +19,11 @@ describe("parseRanges", () => {
     expect(parseRanges("25:00-26:00").ok).toBe(false);
     expect(parseRanges("10:60-11:00").ok).toBe(false);
   });
+  it("acepta 24:00 solo como fin del día", () => {
+    expect(parseRanges("18:00-24:00")).toEqual({ ok: true, ranges: [{ start: "18:00", end: "24:00" }] });
+    expect(parseRanges("24:00-24:00").ok).toBe(false);
+    expect(parseRanges("18:00-24:30").ok).toBe(false);
+  });
   it("rechaza inicio >= fin", () => {
     expect(parseRanges("14:00-10:00").ok).toBe(false);
     expect(parseRanges("10:00-10:00").ok).toBe(false);

@@ -50,9 +50,15 @@ npm run dev     # http://localhost:3000
 npm test        # tests de Vitest
 ```
 
+Las reglas de reserva se prueban contra la base de datos real (todo se deshace al final). Necesitas `psql` y la cadena de conexión del proyecto (Supabase → Connect) en `DATABASE_URL`:
+
+```bash
+DATABASE_URL="postgresql://..." npm run test:db
+```
+
 ## Limitaciones de la v1
 
-- Sin emails de confirmación ni recordatorios (requieren un proveedor de correo y una tarea programada).
+- Sin recordatorios por email (requieren un proveedor de correo y una tarea programada). El registro sí envía el email de confirmación de Supabase, que en el plan gratis tiene un límite bajo de envíos por hora.
 - Sin pagos en línea.
 - Sin integración con WhatsApp.
 - Sin app móvil; la web está pensada para usarse bien desde el celular.

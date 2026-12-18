@@ -17,6 +17,11 @@ describe("computeSlots", () => {
     expect(iso(r)).toEqual(["2026-12-21T16:00:00.000Z", "2026-12-21T16:15:00.000Z", "2026-12-21T16:30:00.000Z"]);
   });
 
+  it("un tramo que termina a las 24:00 ofrece el último hueco antes de medianoche", () => {
+    const r = computeSlots({ ...base, durationMin: 30, hours: [{ start: "23:00", end: "24:00" }] });
+    // 23:30 local = 05:30Z del día siguiente
+    expect(iso(r).at(-1)).toBe("2026-12-22T05:30:00.000Z");
+  });
   it("no ofrece huecos que se salen del tramo", () => {
     const r = computeSlots({ ...base, durationMin: 30, hours: [{ start: "10:00", end: "10:40" }] });
     expect(iso(r)).toEqual(["2026-12-21T16:00:00.000Z"]);

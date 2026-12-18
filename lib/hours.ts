@@ -11,7 +11,8 @@ export function parseRanges(input: string): ParsedRanges {
   const ranges: HourRange[] = [];
   for (const p of parts) {
     const m = RANGE.exec(p);
-    if (!m || !valid(m[1], m[2]) || !valid(m[3], m[4])) return { ok: false, error: `Formato inválido: "${p}". Usa HH:MM-HH:MM` };
+    const endOfDay = Number(m?.[3]) === 24 && m?.[4] === "00"; // 24:00 vale solo como fin
+    if (!m || !valid(m[1], m[2]) || !(endOfDay || valid(m[3], m[4]))) return { ok: false, error: `Formato inválido: "${p}". Usa HH:MM-HH:MM` };
     const r = { start: pad(m[1], m[2]), end: pad(m[3], m[4]) };
     if (r.start >= r.end) return { ok: false, error: `En "${p}" el inicio debe ser antes del fin` };
     ranges.push(r);

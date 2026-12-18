@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:db": "node -e \"require('child_process').execFileSync('psql',[process.env.DATABASE_URL,'-v','ON_ERROR_STOP=1','-f','supabase/tests/rules.sql'],{stdio:'inherit'})\""
   },
   "dependencies": {
     "@date-fns/tz": "^1.5.0",

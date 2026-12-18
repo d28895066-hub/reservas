@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { publicClient } from "@/lib/supabase/public";
 import { cancel } from "./actions";
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+import { UUID } from "@/lib/uuid";
 
 async function Content({
   params,
@@ -21,7 +21,7 @@ async function Content({
   if (!a) notFound();
 
   const when = new Intl.DateTimeFormat("es-MX", { timeZone: a.timezone, dateStyle: "full", timeStyle: "short" }).format(new Date(a.starts_at));
-  const cancelled = a.status === "cancelled" || a.status === "canceled";
+  const cancelled = a.status === "cancelled";
   const past = new Date(a.starts_at) <= new Date();
   const msg =
     r === "ok" ? "Tu cita fue cancelada"

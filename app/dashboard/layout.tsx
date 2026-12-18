@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { logout } from "@/app/auth/actions";
 import { createClient } from "@/lib/supabase/server";
+import ActionError from "./ActionError";
 
 const link = "rounded-lg px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600";
 
@@ -12,7 +13,7 @@ async function Header() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
-  const { data: biz } = await supabase.from("businesses").select("name, slug").eq("owner_id", user.id).maybeSingle();
+  const { data: biz } = await supabase.rpc("my_business").select("name, slug").maybeSingle();
   return (
     <header className="border-b border-zinc-200 bg-white">
       <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
@@ -45,7 +46,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       <Suspense fallback={<div className="h-24 border-b border-zinc-200" />}>
         <Header />
       </Suspense>
-      <div className="mx-auto max-w-4xl px-4 py-6">{children}</div>
+      <div className="mx-auto max-w-4xl px-4 py-6">
+        <Suspense fallback={null}>
+          <ActionError />
+        </Suspense>
+        {children}
+      </div>
     </div>
   );
 }

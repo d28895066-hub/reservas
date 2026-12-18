@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isDate } from "@/lib/dates";
@@ -8,7 +9,7 @@ import { parseRanges } from "@/lib/hours";
 
 export type FormState = { error?: string; saved?: boolean } | null;
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+import { UUID } from "@/lib/uuid";
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const refresh = () => revalidatePath("/dashboard", "layout");
 
@@ -17,9 +18,16 @@ async function myBusiness() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
-  const { data: business } = await supabase.from("businesses").select("id, slug, timezone").eq("owner_id", user.id).maybeSingle();
+  const { data: business } = await supabase.rpc("my_business").select("id, slug, timezone").maybeSingle();
   if (!business) redirect("/login");
   return { supabase, business };
+}
+
+/** Acciones sin estado de formulario: el fallo vuelve a la página de origen con ?error=. */
+async function failBack(code: "status" | "service" | "timeoff"): Promise<never> {
+  const back = new URL((await headers()).get("referer") ?? "/dashboard", "http://local");
+  back.searchParams.set("error", code);
+  redirect(back.pathname + back.search); // solo la ruta: nunca a otro dominio
 }
 
 const BOOK_ERRORS: Record<string, string> = {
@@ -34,7 +42,8 @@ export async function setStatus(formData: FormData) {
   const status = str(formData, "status");
   if (!UUID.test(id) || (status !== "cancelled" && status !== "no_show")) return;
   const { supabase, business } = await myBusiness();
-  await supabase.from("appointments").update({ status }).eq("id", id).eq("business_id", business.id);
+  const { data, error } = await supabase.from("appointments").update({ status }).eq("id", id).eq("business_id", business.id).select("id");
+  if (error || !data?.length) await failBack("status");
   refresh();
 }
 
@@ -83,14 +92,12 @@ export async function deleteService(formData: FormData) {
   if (!UUID.test(id)) return;
   const { supabase, business } = await myBusiness();
   const { count, error } = await supabase.from("appointments").select("id", { count: "exact", head: true }).eq("service_id", id).eq("business_id", business.id);
-  if (error || count === null) return;
+  if (error || count === null) await failBack("service");
+  const deactivate = () => supabase.from("services").update({ active: false }).eq("id", id).eq("business_id", business.id).select("id");
   // un servicio con citas no se puede borrar (FK restrict): se desactiva en su lugar
-  if (count > 0) await supabase.from("services").update({ active: false }).eq("id", id).eq("business_id", business.id);
-  else {
-    const { error: delError } = await supabase.from("services").delete().eq("id", id).eq("business_id", business.id);
-    // carrera: alguien reservó entre el conteo y el borrado
-    if (delError) await supabase.from("services").update({ active: false }).eq("id", id).eq("business_id", business.id);
-  }
+  let res = count! > 0 ? await deactivate() : await supabase.from("services").delete().eq("id", id).eq("business_id", business.id).select("id");
+  if (res.error && count === 0) res = await deactivate(); // carrera: alguien reservó entre el conteo y el borrado
+  if (res.error || !res.data?.length) await failBack("service");
   refresh();
 }
 
@@ -154,6 +161,7 @@ export async function removeTimeOff(formData: FormData) {
   const id = str(formData, "id");
   if (!UUID.test(id)) return;
   const { supabase } = await myBusiness();
-  await supabase.from("time_off").delete().eq("id", id); // RLS: solo filas de empleados del dueño
+  const { data, error } = await supabase.from("time_off").delete().eq("id", id).select("id"); // RLS: solo filas de empleados del dueño
+  if (error || !data?.length) await failBack("timeoff");
   refresh();
 }

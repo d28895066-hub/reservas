@@ -19,7 +19,7 @@ async function Content({ searchParams }: { searchParams: SP }) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
-  const { data: biz } = await supabase.from("businesses").select("id, slug, timezone").eq("owner_id", user.id).maybeSingle();
+  const { data: biz } = await supabase.rpc("my_business").select("id, slug, timezone").maybeSingle();
   if (!biz) return <p className="text-zinc-600">No encontramos tu negocio.</p>;
   const tz = biz.timezone;
   const base = "/dashboard/new";
