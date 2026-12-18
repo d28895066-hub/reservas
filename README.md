@@ -2,7 +2,7 @@
 
 Citas en línea para negocios locales (barberías, salones, consultorios). Cada negocio comparte un enlace, sus clientes reservan solos a cualquier hora y el dueño gestiona todo desde un panel.
 
-**Demo en vivo:** (pendiente)
+**Demo en vivo:** https://reservas-gamma-red.vercel.app (botón "Probar demo", sin registrarte)
 
 ## Qué problema resuelve
 
