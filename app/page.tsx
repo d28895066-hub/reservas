@@ -11,7 +11,7 @@ export default function Home() {
   return (
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center gap-8 bg-white px-6 py-16 text-zinc-900">
       <div className="space-y-3">
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Reservas</h1>
+        <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">Reservas</h1>
         <p className="text-lg text-zinc-600">
           Citas en línea para tu negocio. Comparte un enlace y deja que tus clientes reserven sin llamadas ni mensajes.
         </p>

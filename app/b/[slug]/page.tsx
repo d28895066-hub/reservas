@@ -133,7 +133,7 @@ async function Content({
   const crumb = "text-emerald-700 underline underline-offset-2";
   return (
     <main className="mx-auto max-w-lg bg-white px-4 py-8">
-      <h1 className="text-2xl font-bold">{biz.name}</h1>
+      <h1 className="font-display text-2xl font-bold">{biz.name}</h1>
       <nav aria-label="Pasos" className="mt-2 text-sm text-zinc-600">
         {service ? (
           <>
